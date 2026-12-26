@@ -1,3 +1,6 @@
+1.1.1
+- fix: NaN values in smooth drift when two drifts occur in consecutive chunks (even_gt=False)
+
 1.1.0
 - first version on PyPI
 - streams from real datasets (X, y, class_order)

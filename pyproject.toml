@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "owdsg"
-version = "1.1.0"
+version = "1.1.1"
 description = "Open World Data Stream Generator with concept drift and novel classes"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -20,3 +20,7 @@ Changelog = "https://github.com/JKomorniczak/OWDSG/blob/main/CHANGELOG.txt"
 
 [tool.setuptools]
 py-modules = ["OWDSG"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

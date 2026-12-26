@@ -225,7 +225,7 @@ class OWDSG:
         drift_points = list(self.drift_gt) + [self.n_chunks]
         
         for d, next_drift in zip(drift_points[:-1], drift_points[1:]):
-            shift_end = d + (next_drift - d) // 2
+            shift_end = d + max(1, (next_drift - d) // 2)
             progress = np.minimum(1.0, np.arange(self.n_chunks - d) / (shift_end - d))[:, None]
             
             drifting = np.random.choice(self.n_classes, self.n_drifting_classes, replace=False)
