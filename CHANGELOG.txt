@@ -1,0 +1,6 @@
+1.1.0
+- first version on PyPI
+- streams from real datasets (X, y, class_order)
+- smooth drift (smooth_drift, drift_magnitude, n_drifting_classes)
+- concept drift with force_overlap (swapping known classes)
+- fix: get_chunk with hide_label=True no longer overwrites stream labels
