@@ -12,7 +12,9 @@ class OWDSG:
                  n_clusters_per_class=1, class_sep=1.,
                  random_state = None, allow_projection=True,
                  X=None, y=None, class_order=None,
-                 drift_magnitude=1.0, smooth_drift=False, n_drifting_classes=None):
+                 drift_magnitude=1.0, smooth_drift=False, 
+                 n_drifting_classes=None,
+                 force_overlap=False):
         
         """ Non-stationary data stream generator combining the events of concept drift and novel class ocurrence.
 
@@ -31,6 +33,9 @@ class OWDSG:
         :param n_drifting_classes: Number of known classes shifted at each smooth 
             drift; the classes are chosen at random for every drift. All known 
             classes by default. Ignored for sudden drift.
+        :param force_overlap: Valid for smooth drift. If True, the drifting classes 
+            are paired randomly and the classes gradually exchange location. 
+            The drift_magnitude is ignored.
         :param n_novel: Number of new classes in the stream.
         :param even_gt: The boolean value describing if the concept drifts and 
             the moments on new class novelties are equally distributed across 
@@ -85,6 +90,7 @@ class OWDSG:
         :type drift_magnitude: float, optional (default=1.0)
         :type smooth_drift: boolean, optional (default=False)
         :type n_drifting_classes: integer, optional (default=n_classes)
+        :type force_overlap: boolean, optional (default=False)
         """
         
         self.drift_magnitude = drift_magnitude
@@ -92,6 +98,11 @@ class OWDSG:
         self.n_drifting_classes = n_classes if n_drifting_classes is None else n_drifting_classes
         if not 0 < self.n_drifting_classes <= n_classes:
             raise ValueError('n_drifting_classes must be between 1 and n_classes')
+        self.force_overlap = force_overlap
+        if self.force_overlap and not self.smooth_drift:
+            raise ValueError('force_overlap requires smooth_drift=True')
+        if self.force_overlap and self.n_drifting_classes < 2:
+            raise ValueError('force_overlap requires at least 2 drifting classes')
 
         if (X is None) != (y is None):
             raise ValueError('Both X and y must be provided when sampling from real data.')
@@ -217,7 +228,17 @@ class OWDSG:
             shift_end = d + (next_drift - d) // 2
             progress = np.minimum(1.0, np.arange(self.n_chunks - d) / (shift_end - d))[:, None]
             
-            for c in np.random.choice(self.n_classes, self.n_drifting_classes, replace=False):
+            drifting = np.random.choice(self.n_classes, self.n_drifting_classes, replace=False)
+            
+            if self.force_overlap:
+                # Pairs of classes
+                for a, b in zip(drifting[::2], drifting[1::2]):
+                    v = (centroids[b] + shift[-1, b]) - (centroids[a] + shift[-1, a])
+                    shift[d:, a] += v * progress
+                    shift[d:, b] -= v * progress
+                continue
+            
+            for c in drifting:
                 u = np.random.normal(size=self.n_features) / np.sqrt(self.n_features)
                 shift[d:, c] += u * scale * progress
                 
