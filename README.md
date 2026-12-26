@@ -2,7 +2,7 @@
 
 The `OWDSG` is a non-stationary data stream generator combining the concept drift and novel class ocurrence. The generator can be used to prepare experiments in the task of *concept drift detection*, *novely detection* and *open set recognition*. The base sample distrubutions are genrated using *Madelon* generator evaliable in `scikit-learn` and transformed into a data stream.
 
-![](figures/scatter.png)
+![](examples/figures/scatter.png)
 
 ## Quick start guide
 
@@ -29,9 +29,9 @@ stream.get_drift_gt()
 stream.get_novel_gt()
 ```
 
-The simple experiment presenting the use of data stream in Open Set Recognition task is available in `example.py` file. The generated data strea was used to estimate the ability of the MLP classifier to distinguish between known classes (KC) and novel, unknown objects (UC). the results of the *outer score* for this exemplary experiment are presented below.
+The experiments presenting the use of data streams in Open Set Recognition task and visualizing the changes are available in `examples\`. The generated data streams were used to estimate the ability of the MLP classifier to distinguish between known classes (KC) and novel, unknown objects (UC). The results of the *outer score* for this exemplary experiment are presented below.
 
-<img src="figures/example.png" width="700"/>
+<img src="examples/figures/example.png" width="700"/>
 
 
 ## Concept drift mechanisms
@@ -42,14 +42,17 @@ The drift type is selected with `smooth_drift`:
 - **Smooth drift** (`smooth_drift=True`) -- known classes keep their source class, but their samples are gradually shifted along a random direction. The shift grows linearly from the drift point over half of the interval to the next drift and then stays constant. It requires `n_classes + n_novel` source classes. Related parameters:
   - `drift_magnitude` -- approximate length of the shift, expressed in mean distances between class centroids,
   - `n_drifting_classes` -- number of known classes shifted at each drift, chosen at random for every drift (all known classes by default).
+  - `force_overlap` -- if `True`, the drifting classes are paired randomly at every drift gradually exchange. New pairs are drawn for each drift. when `True`, the `drift_magnitude` is ignored.
 
 ## Streams from real datasets
 
-Instead of generating data with `make_classification`, any labelled dataset can be passed with `X` and `y`. The stream keeps the same structure: known classes are present in every chunk and novel classes appear progressively. The roles of the original labels (first known, then novel) follow `class_order`, by default the sorted unique labels. When a class runs out of unused samples, it is sampled with replacement.
+Instead of generating data with `make_classification`, any labelled dataset can be passed with `X` and `y`.  The roles of the original labels (known and novel) follow `class_order`, by default the sorted unique labels. When a class runs out of unused samples, it is sampled with replacement.  
 
 ```
-from sklearn.datasets import load_digits
-X, y = load_digits(return_X_y=True)
+import numpy as np
+
+data = np.loadtxt('examples/data/pendigits.csv', delimiter=',', skiprows=1)
+X, y = data[:,:-1], data[:,-1].astype(int)
 
 stream = OWDSG(n_drifts = 2,
         n_novel = 3,
@@ -62,20 +65,29 @@ stream = OWDSG(n_drifts = 2,
         drift_magnitude = 1)
 ```
 
-The [`example_real.py`](example_real.py) file repeats the Open Set Recognition experiment on a stream built from the `load_digits` dataset, reporting both the *outer score* (KC vs. UC recognition) and the *inner score* (classification quality on KC samples).
+The [`visualize_real.py`](examples/visualize_real.py) file shows the PCA projection of selected chunks of such a stream, presenting the smooth drift of known classes and the appearance of novel classes.
 
-<img src="figures/example_real.png" width="700"/>
+![](examples/figures/scatter_real.png)
 
-The [`visualize_real.py`](visualize_real.py) file shows the PCA projection of selected chunks of such a stream, presenting the smooth drift of known classes and the appearance of novel classes.
+## Visualizing drifts in image streams
 
-![](figures/scatter_real.png)
+The [`visualize_real_images.py`](examples/visualize_real_images.py) file shows the mean images of all known classes in selected chunks, presenting how the classes change due to a smooth drift. Each feature (pixel) shifts towards a random direction, resulting in visible noise.
+
+![](examples/figures/images_real.png)
+
+The [`visualize_real_images_overlap.py`](examples/visualize_real_images_overlap.py) file shows the same classes with `force_overlap=True`.
+
+![](examples/figures/images_real_overlap.png)
 
 ## Files
 
 - [`OWDSG.py`](OWDSG.py) -- the generator,
-- [`example.py`](example.py), [`visualize.py`](visualize.py) -- experiment and visualization for a synthetic stream,
-- [`example_real.py`](example_real.py), [`visualize_real.py`](visualize_real.py) -- experiment and visualization for a stream built from a real dataset.
-
+- [`examples/`](examples/) -- example scripts, with the resulting figures in `examples/figures/` and data in `examples/data/`:
+  - [`example.py`](examples/example.py), [`visualize.py`](examples/visualize.py) -- experiment and visualization for a fully synthetic stream,
+  - [`example_real.py`](examples/example_real.py), [`visualize_real.py`](examples/visualize_real.py) -- experiment and visualization
+  for a stream built from a real-world dataset (pendigits).
+  - [`example_real_images.py`](examples/example_real_images.py), [`visualize_real_images.py`](examples/visualize_real_images.py) -- experiment and visualization for a stream built from a real-wrold image dataset (Fashion MNIST).
+  - [`example_real_images_overlap.py`](examples/example_real_images_overlap.py), [`visualize_real_images_overlap.py`](examples/visualize_real_images_overlap.py) -- experiment and visualization for a stream built from a real-wrold image dataset (Fashion MNIST) with a `force_overlap` option.
 
 ## Citation policy
 If you use the generator in your scientific research, we would greatly appreciate including the following citation:
